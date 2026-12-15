@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Docs Generator</title>
+    <style>
+      body {
+        font-family: sans-serif;
+        padding: 20px;
+        max-width: 1000px;
+        margin: 0 auto;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        margin-top: 15px;
+      }
+      th,
+      td {
+        border: 1px solid #ccc;
+        padding: 6px 10px;
+        text-align: left;
+      }
+      th {
+        background: #f0f0f0;
+      }
+      button,
+      a.btn {
+        padding: 4px 8px;
+        margin-right: 4px;
+        text-decoration: none;
+        border: 1px solid #888;
+        background: #fafafa;
+        cursor: pointer;
+        font-size: 13px;
+      }
+      .toolbar {
+        margin: 15px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Экспорт документов</h1>
+    <div class="toolbar">
+      Фильтр по статусу:
+      <select id="statusFilter">
+        <option value="">Все</option>
+        <option value="new">Новые</option>
+        <option value="paid">Оплаченные</option>
+        <option value="cancelled">Отменённые</option>
+      </select>
+      <button id="exportExcel">Экспорт в Excel (.xlsx)</button>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>№</th>
+          <th>Номер</th>
+          <th>Дата</th>
+          <th>Клиент</th>
+          <th>Статус</th>
+          <th>Позиций</th>
+          <th>Действия</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <script>
+      const STATUS = { new: "Новый", paid: "Оплачен", cancelled: "Отменён" };
+      const tbody = document.getElementById("tbody");
+      const filter = document.getElementById("statusFilter");
+
+      async function load() {
+        const status = filter.value;
+        const url = "/api/orders" + (status ? "?status=" + status : "");
+        const res = await fetch(url);
+        const list = await res.json();
+        tbody.innerHTML = "";
+        for (const o of list) {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+          <td>${o.id}</td>
+          <td>${o.number}</td>
+          <td>${o.date}</td>
+          <td>${o.customer.name}</td>
+          <td>${STATUS[o.status] || o.status}</td>
+          <td>${o.items.length}</td>
+          <td>
+            <a class="btn" href="/api/orders/${o.id}/pdf" target="_blank">Открыть PDF</a>
+            <a class="btn" href="/api/orders/${o.id}/pdf?download=1">Скачать PDF</a>
+          </td>`;
+          tbody.appendChild(tr);
+        }
+      }
+
+      filter.addEventListener("change", load);
+
+      document.getElementById("exportExcel").addEventListener("click", () => {
+        const status = filter.value;
+        const url =
+          "/api/orders/export/xlsx" + (status ? "?status=" + status : "");
+        window.location.href = url;
+      });
+
+      load();
+    </script>
+  </body>
+</html>
